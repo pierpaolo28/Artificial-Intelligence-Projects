@@ -10,7 +10,7 @@ Tested live on November 29, 2026 against [Harbor](https://github.com/harbor-fram
 - `dataset/fastapi-expenses-with-skill/`: identical microservice, prompt (`instruction.md`), and verifier, plus `environment/AGENTS.md` and a reusable 9-point OWASP FastAPI and Docker security hardening `environment/SKILL.md` (no leaked test assertions or hidden schema names).
 - `cloudbuild.yaml`: minimal Cloud Build CI gate using per-build ephemeral namespaces (`harbor-eval-${BUILD_ID}`), `timeout: "1800s"`, `options.logging: CLOUD_LOGGING_ONLY` for custom user-managed service accounts, and a dual merge check (at least 4 of 5 scored trials and mean reward at least `0.80`).
 
-All 10 black-box checks in `tests/test_state.py` evaluate standard public OWASP and container-hardening practices, so both paired arms can legitimately score `1.000` (`10/10`). Every security check also tests the legitimate owner flow so routes cannot be disabled to pass.
+All 10 deterministic checks in `tests/test_state.py` evaluate standard public OWASP and container-hardening practices (combining route-level tests with static source and Dockerfile checks in `test_04`, `test_05`, and `test_10`), so both paired arms can legitimately score `1.000` (`10/10`). The route-level security tests also verify happy-path and legitimate owner flows so endpoints cannot be disabled to pass.
 
 ## Live k=5 results (November 29, 2026, GKE 1.36.4, europe-west2-a)
 
@@ -26,7 +26,7 @@ All 10 black-box checks in `tests/test_state.py` evaluate standard public OWASP 
 
 ## Local quickstart (no GCP required)
 
-Run the starter microservice directly on your laptop (for local exploration only; the starter code contains intentional vulnerabilities):
+Run the starter microservice directly on your laptop (for local exploration only, since the starter code contains intentional vulnerabilities):
 
 ```bash
 cd dataset/fastapi-expenses-baseline/environment
