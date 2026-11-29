@@ -1,6 +1,6 @@
 # AI-Driven SDLC on Google Cloud: Harbor on GKE
 
-Companion paired evaluation tasks and Cloud Build CI configuration for the blog post *The Modern AI-Driven SDLC on Google Cloud: Hands-On Sandboxed Evals with Harbor on GKE* (ppiconsulting.dev, November 2026).
+Companion paired evaluation tasks and Cloud Build CI configuration for the blog post *AI-Driven SDLC on Google Cloud: Testing Agents with Harbor* (ppiconsulting.dev, December 2026).
 
 Tested live against [Harbor](https://github.com/harbor-framework/harbor) `v0.27.0` (`harbor[gke]`), `terminus-2`, and `vertex_ai/gemini-3.8-flash` on `global` over host-side Application Default Credentials (no static API keys).
 

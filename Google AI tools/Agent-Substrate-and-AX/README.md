@@ -1,6 +1,6 @@
 # Agent Substrate and AX on GKE
 
-Companion Kubernetes and Agent Executor (AX) manifests for the blog post *Running Stateful AI Agents on GKE with Agent Substrate and AX* (ppiconsulting.dev, November 2026).
+Companion Kubernetes and Agent Executor (AX) manifests for the blog post *Getting Started with Agent Substrate and Agent Executor (AX) on GKE* (ppiconsulting.dev, November 2026).
 
 Tested live against:
 
