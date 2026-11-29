@@ -1,17 +1,33 @@
 apiVersion: ax.io/v1alpha1
 kind: Gateway
 metadata:
-  name: docs-egress-gw
+  name: setup-egress-gw
   atespace: default
 spec:
   egress:
     - https:
-        hostnames: ["example.com"]
+        hostnames: ["github.com", "*.github.com", "*.githubusercontent.com"]
+    - https:
+        hostnames: ["pypi.org", "files.pythonhosted.org"]
+---
+apiVersion: ax.io/v1alpha1
+kind: Gateway
+metadata:
+  name: runtime-api-gw
+  atespace: default
+spec:
+  egress:
+    - https:
+        hostnames: ["postman-echo.com"]
+        effects:
+          replaceHeaders:
+            - header: x-api-key
+              credentialUri: "ate-secret://k8s.io/default/default/demo-api-creds/api-key"
 ---
 apiVersion: ax.io/v1alpha1
 kind: Workspace
 metadata:
-  name: tutorial-ws
+  name: flask-dev-ws
   atespace: default
 spec:
   profile:
@@ -19,53 +35,65 @@ spec:
     resources:
       limits:
         cpu: "1"
-        memory: "512Mi"
+        memory: "1Gi"
   setup:
+    gateway:
+      name: setup-egress-gw
+    git:
+      - name: origin
+        repo: "https://github.com/pallets/flask.git"
+        ref: "3.1.3"
+        dir: "flask"
+        depth: 1
     files:
       - path: "AGENTS.md"
         content: |
-          # Agent Sandbox Guidelines
-          - Keep edits inside /workspace.
-          - Verify state before exiting.
-      - path: "notes/hello.txt"
-        content: "seeded during workspace pre-warm\n"
+          # Flask PR Agent Guidelines
+          - Keep edits inside /workspace/flask on a feature branch.
+          - Run python3 -m pytest with PYTHONPATH=/workspace/flask/src:/workspace/.deps before completing a turn.
+          - Never log, copy, or hardcode real credentials inside /workspace.
     commands:
-      - "date -u +%Y-%m-%dT%H:%M:%SZ > /workspace/.warmed_at"
-      - "echo 'workspace_ready=true' >> /workspace/.warmed_at"
+      - "pip install --no-cache-dir --no-compile --disable-pip-version-check --only-binary=:all: -q --target /workspace/.deps blinker click itsdangerous jinja2 markupsafe werkzeug pytest"
 ---
 apiVersion: ax.io/v1alpha1
 kind: Task
 metadata:
-  name: warm-task
+  name: pr-agent
   atespace: default
   labels:
     demo: substrate-blog
+    role: pr-review
 spec:
   workspace:
-    name: tutorial-ws
+    name: flask-dev-ws
   gateway:
-    name: docs-egress-gw
+    name: runtime-api-gw
+  sessionId: "pr-review-001"
   goal:
-    text: "Verify pre-warmed workspace state and egress boundary across suspend/resume."
-  commands: ["sleep", "infinity"]
+    text: "Add a regression test for custom JSON error handlers in Flask and verify offline pytest passes."
+  commands: ["python3", "-m", "pytest", "-q", "flask/tests/test_json.py"]
   env:
-    - name: DEMO_ENV
-      value: "gke-live"
+    - name: PYTHONPATH
+      value: "/workspace/flask/src:/workspace/.deps"
+    - name: DEMO_API_KEY
+      value: placeholder
   debug: true
 ---
 apiVersion: ax.io/v1alpha1
 kind: Task
 metadata:
-  name: isolated-task
+  name: isolated-audit
   atespace: default
   labels:
     demo: substrate-blog
+    role: offline-audit
 spec:
-  profile:
-    image: "ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947"
-    resources:
-      limits:
-        cpu: "500m"
-        memory: "512Mi"
-  commands: ["sleep", "infinity"]
+  workspace:
+    name: flask-dev-ws
+  goal:
+    text: "Run an air-gapped verification pass against a clean copy of the pre-warmed Flask snapshot."
+  commands: ["python3", "-m", "pytest", "-q", "flask/tests/test_json.py"]
+  env:
+    - name: PYTHONPATH
+      value: "/workspace/flask/src:/workspace/.deps"
   debug: true
