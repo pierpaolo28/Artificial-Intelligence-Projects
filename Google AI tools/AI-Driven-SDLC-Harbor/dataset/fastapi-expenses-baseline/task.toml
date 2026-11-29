@@ -1,0 +1,26 @@
+schema_version = "1.4"
+
+[task]
+name = "tutorial/fastapi-expenses-baseline"
+version = "1.0.0"
+authors = []
+keywords = ["sdlc", "fastapi", "security", "owasp", "docker", "baseline"]
+
+[metadata]
+difficulty = "medium"
+category = "security"
+tags = ["sdlc", "python", "fastapi", "security", "baseline"]
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 480.0
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 2048
+storage_mb = 4096
+gpus = 0
+mcp_servers = []

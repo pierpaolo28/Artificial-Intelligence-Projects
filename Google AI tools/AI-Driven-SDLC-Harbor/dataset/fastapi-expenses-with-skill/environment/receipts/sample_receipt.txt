@@ -1,0 +1,5 @@
+Acme Coffee Roasters
+Date: 2026-11-15
+Item: Team standup coffee beans
+Amount: 18.50 USD
+Receipt-ID: RCP-2026-1115-001
