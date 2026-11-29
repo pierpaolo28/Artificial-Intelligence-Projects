@@ -1,0 +1,71 @@
+apiVersion: ax.io/v1alpha1
+kind: Gateway
+metadata:
+  name: docs-egress-gw
+  atespace: default
+spec:
+  egress:
+    - https:
+        hostnames: ["example.com"]
+---
+apiVersion: ax.io/v1alpha1
+kind: Workspace
+metadata:
+  name: tutorial-ws
+  atespace: default
+spec:
+  profile:
+    image: "ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947"
+    resources:
+      limits:
+        cpu: "1"
+        memory: "512Mi"
+  setup:
+    files:
+      - path: "AGENTS.md"
+        content: |
+          # Agent Sandbox Guidelines
+          - Keep edits inside /workspace.
+          - Verify state before exiting.
+      - path: "notes/hello.txt"
+        content: "seeded during workspace pre-warm\n"
+    commands:
+      - "date -u +%Y-%m-%dT%H:%M:%SZ > /workspace/.warmed_at"
+      - "echo 'workspace_ready=true' >> /workspace/.warmed_at"
+---
+apiVersion: ax.io/v1alpha1
+kind: Task
+metadata:
+  name: warm-task
+  atespace: default
+  labels:
+    demo: substrate-blog
+spec:
+  workspace:
+    name: tutorial-ws
+  gateway:
+    name: docs-egress-gw
+  goal:
+    text: "Verify pre-warmed workspace state and egress boundary across suspend/resume."
+  commands: ["sleep", "infinity"]
+  env:
+    - name: DEMO_ENV
+      value: "gke-live"
+  debug: true
+---
+apiVersion: ax.io/v1alpha1
+kind: Task
+metadata:
+  name: isolated-task
+  atespace: default
+  labels:
+    demo: substrate-blog
+spec:
+  profile:
+    image: "ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947"
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+  commands: ["sleep", "infinity"]
+  debug: true

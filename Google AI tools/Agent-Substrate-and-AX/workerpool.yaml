@@ -1,0 +1,20 @@
+# Based on google/ax/examples/workerpool.yaml (Apache 2.0),
+# pinned to Agent Substrate v1.0.0.
+apiVersion: ate.dev/v1
+kind: WorkerPool
+metadata:
+  name: ax-pool
+  namespace: default
+spec:
+  replicas: 2
+  workerImage: ghcr.io/agent-substrate/substrate/ateworker-gvisor:v1.0.0@sha256:f8987236c6256f58c4b2625e543b43f4ae4bdded6ee6821c03d966effb7c0f17
+  sandboxClasses:
+    - name: gvisor
+  template:
+    resources:
+      requests:
+        cpu: "250m"
+        memory: "1Gi"
+      limits:
+        cpu: "1"
+        memory: "1Gi"
