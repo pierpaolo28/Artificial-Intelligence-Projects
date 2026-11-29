@@ -1,0 +1,54 @@
+timeout: "1800s"
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  # Image with python3.12, gcloud, kubectl, and gke-gcloud-auth-plugin (pin a digest in prod)
+  - name: "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/harbor-ci:v1"
+    id: "harbor-skill-eval"
+    entrypoint: "bash"
+    env:
+      - "GOOGLE_CLOUD_PROJECT=${PROJECT_ID}"
+      - "GOOGLE_CLOUD_LOCATION=global"
+      - "VERTEXAI_PROJECT=${PROJECT_ID}"
+      - "VERTEXAI_LOCATION=global"
+    args:
+      - "-euo"
+      - "pipefail"
+      - "-c"
+      - |
+        pip install --no-cache-dir "harbor[gke]==0.27.0" google-auth certifi
+        gcloud container clusters get-credentials "${_CLUSTER}" \
+          --location "${_CLUSTER_LOCATION}" --project "${PROJECT_ID}"
+        kubectl create namespace "harbor-eval-${BUILD_ID}" \
+          --dry-run=client -o yaml | kubectl apply -f -
+        trap 'kubectl delete namespace "harbor-eval-${BUILD_ID}" --ignore-not-found --wait=false' EXIT
+        harbor run \
+          -p ./dataset/ledger-with-skill \
+          -a terminus-2 -m vertex_ai/gemini-3.8-flash \
+          -k 5 --n-concurrent 5 --env gke \
+          --ek "cluster_name=${_CLUSTER}" \
+          --ek "region=${_REGION}" \
+          --ek "namespace=harbor-eval-${BUILD_ID}" \
+          --ek "registry_location=${_REGION}" \
+          --ek "registry_name=${_AR_REPO}" \
+          --ek "project_id=${PROJECT_ID}" \
+          --jobs-dir /workspace/jobs --job-name "ci-${BUILD_ID}"
+        python3 - "${BUILD_ID}" <<'PY'
+        import sys
+        from pathlib import Path
+        bid = sys.argv[1]
+        scores = [
+            float(p.read_text().strip())
+            for p in Path("/workspace/jobs").glob(f"ci-{bid}/**/verifier/reward.txt")
+        ]
+        mean = sum(scores) / len(scores) if scores else 0.0
+        print(f"Scored {len(scores)} trials; mean reward = {mean:.3f}")
+        sys.exit(0 if len(scores) >= 3 and mean >= 0.80 else 1)
+        PY
+
+substitutions:
+  _CLUSTER: "eval-cluster"
+  _CLUSTER_LOCATION: "europe-west2-a"
+  _REGION: "europe-west2"
+  _AR_REPO: "harbor-eval-repo"
