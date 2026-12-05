@@ -161,7 +161,7 @@ class TestEvalHillClimbingLab(unittest.TestCase):
         self.assertTrue(cost["circuit_breaker"].startswith("cost_cap_exceeded:"))
 
     def test_canary_redacts_pii_and_exports_ledger_files(self) -> None:
-        clean = sanitize_prompt_text("Email bob@acme.org key sk_live99887766")
+        clean = sanitize_prompt_text("Email bob@example.org key tok_demo99887766")
         self.assertEqual(clean, "Email <REDACTED_EMAIL> key <REDACTED_TOKEN>")
         out = evaluate_canary_and_promote_failures(
             offline_delta=0.08,
