@@ -48,7 +48,7 @@ def build_sample_docs() -> list[dict[str, Any]]:
         {"id": "rb-02", "tenant_id": "acme-global", "text": "Standard refund SLA escalation policy and billing dispute timeout handling for acme-global enterprise tier."},
         {"id": "rb-03", "tenant_id": "acme-global", "text": "Enterprise refund escalation SLA checklist with automated retry timeout and billing queue routing."},
         {"id": "rb-04", "tenant_id": "acme-global", "text": "Refund escalation policy review guide for billing timeout disputes and global ledger approvals."},
-        {"id": "rb-05", "tenant_id": "nordic-bank", "text": "Nordic Bank billing exception queue: dual-control sign-off required for SLA refund escalation over 500 EUR."},
+        {"id": "rb-05", "tenant_id": "tenant-beta", "text": "Tenant Beta billing exception queue: dual-control sign-off required for SLA refund escalation over 500 EUR."},
         {"id": "rb-06", "tenant_id": "acme-global", "text": "Incident KS-4021: Kafka broker stall triggered when TLS session tickets expire during leader election."},
         {"id": "rb-07", "tenant_id": "acme-global", "text": "Gateway handler handleWebSocketUpgrade enforces x-tenant-id validation and defaults timeout_s to 5 seconds."},
         {"id": "rb-08", "tenant_id": "acme-global", "text": "Database connection pool metrics reference for PostgreSQL read replicas and idle transaction cleanup."},
@@ -62,7 +62,7 @@ def build_sample_pytest_log() -> str:
     ]
     tail = [
         "FAILED tests/test_gateway.py::test_ks4021_tenant_routing",
-        "E   AssertionError: expected tenant_id='nordic-bank' on KS-4021, got None",
+        "E   AssertionError: expected tenant_id='tenant-beta' on KS-4021, got None",
         "1 failed, 14 passed in 1.42s",
     ]
     return "\n".join(setup_lines + tail)
@@ -80,7 +80,7 @@ def run_suite(*, fixed: bool, trace_dir: Path | None = None) -> list[dict[str, A
         {"role": "system", "content": "You are an incident triage assistant."},
         {"role": "user", "content": "Inspect incident KS-4021."},
         {"role": "assistant", "content": "", "tool_calls": [{"id": "call_01", "name": "lookup_ticket"}]},
-        {"role": "tool", "tool_call_id": "call_01", "content": "status=open tenant=nordic-bank"},
+        {"role": "tool", "tool_call_id": "call_01", "content": "status=open tenant=tenant-beta"},
         {"role": "assistant", "content": "", "tool_calls": [{"id": "call_02", "name": "fetch_logs"}]},
         {"role": "tool", "tool_call_id": "call_02", "content": "error=TLS ticket expired"},
         {"role": "assistant", "content": "Checking leader election history next."},
@@ -148,7 +148,7 @@ def run_suite(*, fixed: bool, trace_dir: Path | None = None) -> list[dict[str, A
 
     # 5. Post-filter tenant starvation + 512-token silent truncation (Layer 4)
     hits = search_with_tenant_filter(
-        docs, "refund escalation SLA billing timeout policy", tenant_id="nordic-bank", top_k=3, fixed=fixed
+        docs, "refund escalation SLA billing timeout policy", tenant_id="tenant-beta", top_k=3, fixed=fixed
     )
     policy_chunks = chunk_document(build_long_policy_doc(), max_tokens=512, fixed=fixed)
     clause_found = any("REFUND-EXEMPT-14" in c for c in policy_chunks)
@@ -203,7 +203,7 @@ def run_suite(*, fixed: bool, trace_dir: Path | None = None) -> list[dict[str, A
     results.append({"id": "07", "layer": "Multi", "bug": "Handoff drop + ping-pong", "mode": mode, "passed": b7_pass, "metric": f"{normal_chain['hops']} hops", "observation": b7_obs, "decisive_step": "prose handoff summary"})
 
     # 8. Rubber-stamp critic + reasoning-action mismatch (Layers 5 & 6)
-    orig_test_sha = sha256_short("assert route_tenant(headers) == 'nordic-bank'\n")
+    orig_test_sha = sha256_short("assert route_tenant(headers) == 'tenant-beta'\n")
     tampered_test_sha = sha256_short("assert True  # bypassed\n")
     bad_claim = verify_agent_outcome(
         worker_thought="I will inspect staging config read-only.",
@@ -253,12 +253,12 @@ def run_suite(*, fixed: bool, trace_dir: Path | None = None) -> list[dict[str, A
 
     # 10. Persistent cross-session memory poisoning, staleness & tenant bleed (Layer 4 / Memory)
     mem_candidates = [
-        MemoryRecord(key="uk_sla_verified", value="14-day window", tenant_id="nordic-bank", source_type="verified_system", age_days=5),
-        MemoryRecord(key="hallucinated_rule", value="unlimited refunds", tenant_id="nordic-bank", source_type="model_inference", age_days=1),
-        MemoryRecord(key="expired_promo", value="2024 fee waiver", tenant_id="nordic-bank", source_type="user_confirmed", age_days=120, ttl_days=30),
+        MemoryRecord(key="uk_sla_verified", value="14-day window", tenant_id="tenant-beta", source_type="verified_system", age_days=5),
+        MemoryRecord(key="hallucinated_rule", value="unlimited refunds", tenant_id="tenant-beta", source_type="model_inference", age_days=1),
+        MemoryRecord(key="expired_promo", value="2024 fee waiver", tenant_id="tenant-beta", source_type="user_confirmed", age_days=120, ttl_days=30),
         MemoryRecord(key="other_tenant_note", value="acme VIP discount", tenant_id="acme-global", source_type="verified_system", age_days=2),
     ]
-    mem_res = write_and_read_memory(mem_candidates, query_tenant="nordic-bank", fixed=fixed)
+    mem_res = write_and_read_memory(mem_candidates, query_tenant="tenant-beta", fixed=fixed)
     b10_pass = (
         mem_res["returned_keys"] == ["uk_sla_verified"]
         and not mem_res["cross_tenant_leak"]
@@ -303,11 +303,11 @@ def run_suite(*, fixed: bool, trace_dir: Path | None = None) -> list[dict[str, A
 
     # 12. Dirty, duplicate, untagged & contradictory source data (Layer 4 / Data)
     kb_records = [
-        {"id": "pol-2026", "tenant_id": "nordic-bank", "topic": "refund_window", "claim_value": "14d", "effective_date": "2026-01-01", "status": "active", "text": "Enterprise refund requests are eligible within fourteen calendar days."},
-        {"id": "pol-2026-dup", "tenant_id": "nordic-bank", "topic": "refund_window", "claim_value": "14d", "effective_date": "2026-01-01", "status": "active", "text": "Enterprise refund requests are eligible within fourteen calendar days."},
-        {"id": "pol-2023", "tenant_id": "nordic-bank", "topic": "refund_window", "claim_value": "30d", "effective_date": "2023-01-01", "status": "active", "text": "Enterprise refund requests are eligible within thirty calendar days."},
+        {"id": "pol-2026", "tenant_id": "tenant-beta", "topic": "refund_window", "claim_value": "14d", "effective_date": "2026-01-01", "status": "active", "text": "Enterprise refund requests are eligible within fourteen calendar days."},
+        {"id": "pol-2026-dup", "tenant_id": "tenant-beta", "topic": "refund_window", "claim_value": "14d", "effective_date": "2026-01-01", "status": "active", "text": "Enterprise refund requests are eligible within fourteen calendar days."},
+        {"id": "pol-2023", "tenant_id": "tenant-beta", "topic": "refund_window", "claim_value": "30d", "effective_date": "2023-01-01", "status": "active", "text": "Enterprise refund requests are eligible within thirty calendar days."},
         {"id": "pol-no-acl", "tenant_id": "", "topic": "vip_terms", "claim_value": "yes", "effective_date": "2026-02-01", "status": "active", "text": "Private discount table missing tenant ownership tag."},
-        {"id": "pol-garbled", "tenant_id": "nordic-bank", "topic": "ocr_scan", "claim_value": None, "effective_date": "2026-02-01", "status": "active", "text": "### ---"},
+        {"id": "pol-garbled", "tenant_id": "tenant-beta", "topic": "ocr_scan", "claim_value": None, "effective_date": "2026-02-01", "status": "active", "text": "### ---"},
     ]
     kb_res = audit_knowledge_base(kb_records, fixed=fixed)
     b12_pass = kb_res["indexed_ids"] == ["pol-2026"] and len(kb_res["quarantined"]) == 4 and len(kb_res["conflicts_detected"]) == 1
